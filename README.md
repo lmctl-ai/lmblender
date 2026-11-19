@@ -6,6 +6,8 @@
 [![Latest release](https://img.shields.io/github/v/release/lmctl-ai/lmblender?label=release)](https://github.com/lmctl-ai/lmblender/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
+**Documentation:** [lmctl.com/tools/lmblender](https://www.lmctl.com/tools/lmblender/) · [skill](https://www.lmctl.com/tools/lmblender/skill.html) · [guide](https://www.lmctl.com/tools/lmblender/guide.html) · [reference](https://www.lmctl.com/tools/lmblender/reference.html) · [tutorial](https://www.lmctl.com/tools/lmblender/tutorial.html)
+
 Every picture below is made by one example program. Each one runs from a raw URL with `lmctl`, installs lmblender for your platform on first use, and writes `images/<name>.png` in the current directory in well under a minute on a four-core CPU.
 
 ### Light and optics
