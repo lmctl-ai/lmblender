@@ -2,6 +2,13 @@
 
 lmblender is a static, Python-free host that drives Blender's Cycles path tracer (CPU, Embree, OIDN) from lmscript `_dsl_` bytecode and writes PNG/EXR/APNG. It is not a Blender fork: it builds Cycles with patches and an overlay. The combined binary is GPL-3.0-or-later; lmblender-authored files are MIT (see `SOURCE_OFFER.md`, `licenses/`).
 
+## Relationships
+
+```repo-map
+repo: lmctl-ai/lmblender
+depends_on: lmctl-ai/lmcode-cpp
+```
+
 Start at [durable-memory/index.md](durable-memory/index.md) (60-second takeover, document map, gotchas, open items, platform status).
 
 ## Quick commands
