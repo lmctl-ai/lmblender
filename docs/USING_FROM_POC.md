@@ -1,10 +1,10 @@
 # Use lmblender from another project
 
-Install Node.js and lmscript with `npm install -g @lmctl-ai/lmctl@latest`.
+Install Node.js and lmscript with `npm install -g @lmctl-ai/lmctl@latest` (0.2.460 or later).
 `lmblender` can then be installed by lmscript when it is not already on `PATH`.
 Use `@latest` to follow the newest non-draft release; use an exact tag such as
 `@v0.3.4` for reproducibility or a fixed offline cache. A matching binary on
-`PATH` takes precedence. Run the exact host selected by lmscript with `dsl_cli(p)`:
+`PATH` takes precedence. Run the compiled block with `run_lmcode(p)`:
 
 ```lmscript
 p = _lmcode_ cli="lmblender" install="github:lmctl-ai/lmblender@latest";
@@ -14,16 +14,16 @@ scene.studio_setup();
 scene.render_png("mug.png", 0, 1280, 720);
 end _lmcode_
 
-file = "mug.dslb";
-savedsl(p, file);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, file);
-r = system(argv, 3600000);
-println(trim(r.stdout));
-delete_file(file);
-if (r.code != 0) { println(trim(r.stderr)); exit(1); }
+r = run_lmcode(p);
+println(json_stringify(r));
+if (!r.ok) { exit(1); }
 ```
+
+`lmblender --lmcode` emits its JSON result inside a 3-line
+`LMCODE_RETURN_BEGIN` / JSON / `LMCODE_RETURN_END` frame on stdout (and exits
+2, 3, or 4 on error), which `run_lmcode(p)` parses into `r`. `run_lmcode` has no
+60-second shell timeout; whole-program limits are governed by
+`LMBLENDER_RUN_TIMEOUT_SECONDS` (default 7200 s).
 
 The install API selects the release binary for the host OS and architecture,
 verifies its SHA-256 against the GitHub release digest, and caches it for later

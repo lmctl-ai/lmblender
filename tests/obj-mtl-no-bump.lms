@@ -13,4 +13,6 @@ scene.camera_look_at(0.0, -7.5, 4.0, 0.0, 0.0, 0.85, 42.0);
 scene.render_settings(8, 1928, true);
 scene.render_png("build/obj-mtl-no-bump.png", 64, 640, 480);
 end _lmcode_
-savedsl(p, out);
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

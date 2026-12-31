@@ -56,26 +56,26 @@ grep -q '^WITH_CYCLES_EMBREE:BOOL=ON$' "${CYCLES_BUILD_DIR:-$build/cycles-static
   echo "static Cycles was not configured with Embree CPU BVH" >&2; exit 1;
 }
 exe="$build/lmblender$exe_suffix"
+export LMSCRIPT_BIN="$LMSCRIPT"
+export LMBLENDER_HOST="$exe"
 python3 tests/check-host-flags.py schema/lmblender.dsl.json "$exe"
 python3 tests/lmcode-host-flags.test.py
 python3 tools/check-lmcode-host-flags.py
 export PATH="$build_path:$PATH"
+"${LMSCRIPT:-lmscript}" -e 's = load_schema(cli="lmblender");' >/dev/null
+python3 tests/protocol.py "$build"
 compile_dsl() {
   local source="$1" bytecode="$2" stem temporary log
   shift 2
   stem=$(basename "$source")
   temporary="$build/compile-only-$stem"
   log="$temporary.log"
-  # lmscript normally evaluates the whole outer script after saving its
-  # embedded DSL block. Stop at savedsl() here so this pass only builds the
-  # bytecode; the host execution and image assertions run once below. This
-  # avoids the 60 s system() timeout hiding a slow render as exit code null.
-  # Examples write images/<name>.png for users; here those outputs go to $build.
-  awk '/^[[:space:]]*savedsl\(/ { print; found=1; exit } { print }
-       END { if (!found) exit 1 }' "$source" | sed "s#\"images/#\"$build/#g" >"$temporary"
-  if ! "${LMSCRIPT:-lmscript}" "$temporary" "$@" "$bytecode" >"$log" 2>&1; then
+  # Rewrite examples' images/ output prefix to $build/ and capture only the
+  # compiled _lmcode_ bytecode via tests/invocation.py without running the render.
+  sed "s#\"images/#\"$build/#g" "$source" >"$temporary"
+  if ! python3 tests/invocation.py --capture-only --capture-file "$bytecode" "$temporary" -- "$@" >"$log" 2>&1; then
     cat "$log" >&2
-    echo "failed compiling DSL block from $source" >&2
+    echo "failed compiling lmcode block from $source" >&2
     return 1
   fi
   rm -f "$temporary" "$log"
@@ -241,8 +241,10 @@ if "$exe" --lmcode "$build/gltf-invalid.dslb" >"$build/gltf-invalid-result.json"
   echo "malformed GLB unexpectedly imported" >&2; exit 1
 fi
 python3 - "$build/gltf-invalid-result.json" <<'PYERR'
-import json,sys
-r=json.load(open(sys.argv[1]))
+import sys
+sys.path.insert(0, "tests")
+from parse_frame import parse_frame_file
+r = parse_frame_file(sys.argv[1])
 assert r.get("ok") is False and r.get("code")=="GLTF_INVALID", r
 assert "GLB JSON chunk is malformed" in r.get("message", ""), r
 print("glTF malformed-GLB structured error passed")
@@ -256,8 +258,10 @@ expect_dsl_error() {
     return 1
   fi
   python3 - "$build/$stem-result.json" "$code" <<'PY'
-import json, sys
-r = json.load(open(sys.argv[1]))
+import sys
+sys.path.insert(0, "tests")
+from parse_frame import parse_frame_file
+r = parse_frame_file(sys.argv[1])
 assert r.get("ok") is False and r.get("code") == sys.argv[2], r
 print(f"{sys.argv[1].rsplit('/', 1)[-1]}: refused with {sys.argv[2]}: {r.get('message', '')[:110]}")
 PY
@@ -384,8 +388,10 @@ if "$exe" --lmcode "$build/sequence-budget.dslb" >"$build/sequence-budget-result
 fi
 test ! -e "$build/should-not-render-0.png"
 python3 - "$build/sequence-budget-result.json" <<'PY'
-import json,sys
-r=json.load(open(sys.argv[1]))
+import sys
+sys.path.insert(0, "tests")
+from parse_frame import parse_frame_file
+r = parse_frame_file(sys.argv[1])
 assert r.get('ok') is False and r.get('code') == 'RUN_HOST', r
 m=r.get('message','')
 assert '64,000,000' in m and '240 frames' in m and '960x540' in m and '<= 123 frames' in m, r
@@ -407,8 +413,10 @@ if "$exe" --lmcode "$build/render-timeout.dslb" >"$build/render-timeout-result.j
 fi
 test ! -e "$build/render-timeout.png"
 python3 - "$build/render-timeout-result.json" <<'PY'
-import json,sys
-r=json.load(open(sys.argv[1]))
+import sys
+sys.path.insert(0, "tests")
+from parse_frame import parse_frame_file
+r = parse_frame_file(sys.argv[1])
 assert r.get('ok') is False and r.get('code') == 'RENDER_TIMEOUT', r
 assert 'timed out' in r.get('message',''), r
 PY
@@ -571,9 +579,11 @@ fi
 python3 tests/png_compare.py "$build/imported-mesh.png" "$build/imported-mesh-xml.png"
 diff -u <("${LMSCRIPT:-lmscript}" --lmcode-signatures schema/lmblender.dsl.json) <("$exe" --lmcode-signatures)
 python3 - "$build/version-result.json" "$build/import-mesh-result.json" "$build/render-mesh-result.json" "$build/render-mesh-xml-result.json" "$build/material-principled-result.json" "$build/camera-look-at-result.json" "$build/render-exr-result.json" "$build/mesh-instances-result.json" "$build/render-settings-result.json" "$build/procedural-materials-result.json" "$build/orthographic-camera-result.json" "$build/image-texture-result.json" "$build/display-transforms-result.json" "$build/render-passes-result.json" "$build/animation-tween-result.json" "$build/motion-blur-result.json" "$build/material-nodes-result.json" "$build/material-maps-result.json" "$build/backface-culling-result.json" "$build/material-nodes-control-result.json" "$build/preset-external-result.json" "$build/preset-switch-result.json" <<'PY'
-import json,sys
+import sys
+sys.path.insert(0, "tests")
+from parse_frame import parse_frame_file
 for path in sys.argv[1:]:
-    result=json.load(open(path)); assert result.get('ok') is True, result
+    result = parse_frame_file(path); assert result.get('ok') is True, result
 print('lmcode v6 runner, mesh import, direct Cycles rendering, motion blur, display transforms, render passes, and embedded schema pass')
 PY
 for binary in "$exe" "$build/cycles-static/bin/cycles$exe_suffix"; do

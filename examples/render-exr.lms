@@ -8,12 +8,7 @@ p = _lmcode_ cli="lmblender" install="github:lmctl-ai/lmblender@latest";
 let mesh = scene.import_obj("tests/fixtures/tetra.obj");
 scene.render_exr("images/imported-mesh.exr", 16, 128, 96);
 end _lmcode_
-savedsl(p, out);
-// The long system() timeout lets slow regression renders finish (default is 60 s).
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-run = system(argv, 3600000);
-println(trim(run.stdout));
-if (run.code != 0) { println(trim(f"lmblender exit {run.code}: {trim(run.stdout)} {trim(run.stderr)}")); exit(1); }
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }
 println("wrote images/imported-mesh.exr");

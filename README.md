@@ -98,13 +98,9 @@ ball.set_material(scene.material(0.1, 0.3, 0.8, 0.0, 0.25, 0.0, 0.0, 0.0, 0.0, 0
 scene.studio_setup();
 scene.render_png("images/hello.png", 32, 640, 480);
 end _lmcode_
-savedsl(p, out);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-r = system(argv, 3600000);
-println(trim(r.stdout));
-if (r.code != 0) { println(trim(f"lmblender exit {r.code}: {r.stderr}")); exit(1); }
+r = run_lmcode(p);
+println(json_stringify(r));
+if (!r.ok) { exit(1); }
 println("wrote images/hello.png");
 ```
 
@@ -152,7 +148,7 @@ The combined static executable is distributed under **GPL-3.0-or-later** because
 
 ## Using from another project
 
-The `_dsl_ cli="lmblender" install="github:lmctl-ai/lmblender@latest"` declaration is the recommended install path; lmscript resolves the newest non-draft release and refreshes a cached binary when its `--version` changes. Use an exact tag such as `@v0.3.4` for reproducibility or a fixed offline cache. A matching binary already on `PATH` takes precedence. See [the consumer guide](docs/USING_FROM_POC.md). For local work, put the build output on `PATH`. `scripts/release.sh` also refreshes a relocatable `bin/`, `schema/`, `docs/`, and `examples/` layout; override its destination with `LMBLENDER_HOST_RELEASE`. It writes exact-name host binaries and checksums beside versioned tarballs under `dist/`.
+The `_lmcode_ cli="lmblender" install="github:lmctl-ai/lmblender@latest"` declaration with `run_lmcode(p)` is the recommended install and execution path (`lmscript` >= 0.2.460); lmscript resolves the newest non-draft release and refreshes a cached binary when its `--version` changes. Use an exact tag such as `@v0.3.4` for reproducibility or a fixed offline cache. A matching binary already on `PATH` takes precedence. `lmblender --lmcode` emits its JSON result inside a 3-line `LMCODE_RETURN_BEGIN` / JSON / `LMCODE_RETURN_END` frame on stdout (exit codes 2, 3, or 4 on error), which `run_lmcode(p)` parses automatically. See [the consumer guide](docs/USING_FROM_POC.md). For local work, put the build output on `PATH`. `scripts/release.sh` also refreshes a relocatable `bin/`, `schema/`, `docs/`, and `examples/` layout; override its destination with `LMBLENDER_HOST_RELEASE`. It writes exact-name host binaries and checksums beside versioned tarballs under `dist/`.
 
 For latest-release and pinned installation patterns, see [Using lmblender from another project](docs/USING_FROM_POC.md).
 

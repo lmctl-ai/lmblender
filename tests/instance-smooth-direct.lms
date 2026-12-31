@@ -15,4 +15,6 @@ scene.camera_look_at(0.0, -5.0, 0.0, 0.0, 0.0, 0.0, 30.0);
 scene.render_settings(4, 5, false);
 scene.render_png("build/instance-smooth-direct.png", 16, 160, 160);
 end _lmcode_
-savedsl(p, out);
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

@@ -20,12 +20,7 @@ let token=scene.glow_orb(-4.5,-1.2,0.55,0.23,1.0,0.07,0.015,5.0);token.keyframe_
 scene.camera_look_at(0.4,-23.0,7.0,0.6,0.0,0.0,43.0);scene.render_preset("draft");scene.render_settings(4,0,true);
 scene.render_sequence("images/video/level4-{frame}.png",0,23,0,640,360);
 end _lmcode_
-savedsl(p, out);
-// The long system() timeout lets slow regression renders finish (default is 60 s).
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-run = system(argv, 3600000);
-println(trim(run.stdout));
-if (run.code != 0) { println(trim(f"lmblender exit {run.code}: {trim(run.stdout)} {trim(run.stderr)}")); exit(1); }
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }
 println("wrote images/video/level4-<frame>.png");

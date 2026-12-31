@@ -18,10 +18,6 @@ scene.render_png("build/bench-final-480x270.png", 0, 480, 270);
 scene.render_png("build/bench-final-960x540.png", 0, 960, 540);
 scene.render_png("build/bench-final-1280x720.png", 0, 1280, 720);
 end _lmcode_
-savedsl(p, out);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-run = system(argv, 3600000);
-println(trim(run.stdout));
-if (run.code != 0) { println(f"lmblender exit {run.code}: {trim(run.stderr)}"); exit(1); }
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

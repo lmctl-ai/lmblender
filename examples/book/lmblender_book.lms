@@ -28,7 +28,7 @@ resources = "Read these first and follow them:\n"
   + "lmblender repo: https://github.com/lmctl-ai/lmblender (README.md, examples/, docs/LLM_GUIDE.md, docs/USING_FROM_POC.md, durable-memory/)\n"
   + "Example book we already have: https://lmctl.com/tools/lmdraw/examples/title-card.html and https://lmctl.com/tools/lmdraw/get_started.html\n"
   + "Book recipe: https://lmctl.com/skills/publish-tool-book-skill.html\n"
-  + "Install lmblender in scripts with: _dsl_ cli=\"lmblender\" install=\"github:lmctl-ai/lmblender@latest\"\n"
+  + "Install lmblender in scripts with: _lmcode_ cli=\"lmblender\" install=\"github:lmctl-ai/lmblender@latest\"\n"
   + "Work in a clone of lmblender with git user Mike Ma <281311770+mike-lmctl@users.noreply.github.com>. "
   + "Do not publish any personal email address. Commit and push every change.\n";
 

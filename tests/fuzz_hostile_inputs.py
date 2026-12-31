@@ -11,7 +11,11 @@ import os
 import random
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from parse_frame import parse_frame_text
 
 root = Path(__file__).resolve().parents[1]
 os.chdir(root)
@@ -33,13 +37,15 @@ def compile_case(name, method, file):
     source = work / f"{name}.lms"
     bytecode = work / f"{name}.dslb"
     source.write_text(
-        f'p = _dsl_ cli="lmblender" install="github:lmctl-ai/lmblender@latest";\n'
+        f'p = _lmcode_ cli="lmblender" install="github:lmctl-ai/lmblender@latest";\n'
         f'let item = scene.{method}("{file.as_posix()}"' + (",1.0" if method == "image_material" else "") + ');\n'
-        'end _dsl_\n'
-        f'savedsl(p,"{bytecode.as_posix()}");\n'
+        'end _lmcode_\n'
     )
-    result = subprocess.run([lmscript, str(source)],
-                            env=environment, text=True, capture_output=True, timeout=10)
+    result = subprocess.run(
+        [sys.executable, str(root / "tests/invocation.py"), "--capture-only", "--capture-file", str(bytecode), str(source)],
+        env=dict(environment, LMSCRIPT_BIN=lmscript, LMBLENDER_HOST=str(binary)),
+        text=True, capture_output=True, timeout=15,
+    )
     assert result.returncode == 0, (name, result.stdout, result.stderr)
     return bytecode
 
@@ -65,9 +71,9 @@ def run_case(label, bytecode):
        "AddressSanitizer" in result.stderr or "runtime error:" in result.stderr:
         raise AssertionError(f"{label}: crash/sanitizer finding rc={result.returncode}: {result.stderr[-1600:]}")
     try:
-        response = json.loads(result.stdout)
+        response = parse_frame_text(result.stdout)
     except Exception as error:
-        raise AssertionError(f"{label}: no structured JSON response rc={result.returncode}: {result.stdout[-500:]} {result.stderr[-500:]}") from error
+        raise AssertionError(f"{label}: no valid LMCODE_RETURN frame rc={result.returncode}: {result.stdout[-500:]} {result.stderr[-500:]}") from error
     assert isinstance(response, dict) and "ok" in response, (label, response)
     if not response["ok"]:
         assert isinstance(response.get("code"), str) and response.get("message"), (label, response)
@@ -122,9 +128,9 @@ for variant, payload in variants(base_bytecode):
 # host. Exercise its error boundary too, then keep the ASan host target on the
 # actual bytecode it receives. This check cannot claim sanitizer coverage of
 # lmscript's own implementation.
-source_base = (b'p = _dsl_ cli="lmblender" install="github:lmctl-ai/lmblender@latest";\n'
-               b'let box = scene.cube(1.0);\nend _dsl_\n'
-               b'savedsl(p,"build/hostile-corpus/source.dslb");\n')
+source_base = (b'p = _lmcode_ cli="lmblender" install="github:lmctl-ai/lmblender@latest";\n'
+               b'let box = scene.cube(1.0);\nend _lmcode_\n'
+               b'r = run_lmcode(p);\n')
 for variant, payload in variants(source_base):
     source = work / "mutant.lms"
     source.write_bytes(payload)

@@ -19,6 +19,7 @@
 #include <thread>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <map>
 #include <tuple>
 #include <limits>
@@ -321,7 +322,7 @@ void run_with_budget(const dslvm::Program &program, const dslvm::Context &contex
       const uint64_t executed = atomic_load_uint64(&stats.instructions);
       if (budget.max_instructions && executed > budget.max_instructions) {
         budget.expired.store(true, std::memory_order_release);
-        dslvm::report_error("run", dslvm::Error("RUN_BUDGET", "program exceeded LMBLENDER_MAX_INSTRUCTIONS=" +
+        dslvm::failure_frame("run", dslvm::Error("RUN_BUDGET", "program exceeded LMBLENDER_MAX_INSTRUCTIONS=" +
                                                  std::to_string(budget.max_instructions) + " VM instructions; simplify its loops or raise the limit"));
         std::_Exit(3);
       }
@@ -329,7 +330,7 @@ void run_with_budget(const dslvm::Program &program, const dslvm::Context &contex
       if (budget.has_deadline && now >= budget.deadline) {
         budget.expired.store(true, std::memory_order_release);
         if (now >= budget.deadline + grace) {
-          dslvm::report_error("run", dslvm::Error("RUN_TIMEOUT", "program exceeded LMBLENDER_RUN_TIMEOUT_SECONDS=" +
+          dslvm::failure_frame("run", dslvm::Error("RUN_TIMEOUT", "program exceeded LMBLENDER_RUN_TIMEOUT_SECONDS=" +
                                                    std::to_string(timeout_seconds) + " seconds of wall-clock time"));
           std::_Exit(3);
         }
@@ -3287,24 +3288,111 @@ int main(int argc, char **argv) {
     for (const auto &signature : registry.signatures()) std::cout << signature << '\n';
     return 0;
   }
-  if (argc != 3 || std::string(argv[1]) != "--lmcode") {
-    std::cerr << "usage: lmblender --version | --schema | --presets | --preset-show NAME | --lmcode-signatures | --lmcode BYTECODE.dslb\n";
-    return 2;
+  const char *usage =
+      "usage: lmblender --version | --schema | --presets | --preset-show NAME | --lmcode-schema [--json] | --lmcode-signatures | [--dry-run] --lmcode BYTECODE.dslb [BYTECODE.dslb ...]\n";
+  const std::string retired_prefix = std::string(1, '-') + "-dsl";
+  for (int i = 1; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == retired_prefix || arg == retired_prefix + "-schema" || arg == retired_prefix + "-signatures") {
+      const std::string msg =
+          "retired option removed after v0.3.142; use --lmcode, --lmcode-schema [--json], or --lmcode-signatures, "
+          "and invoke via run_lmcode(p) in lmscript >= 0.2.460 "
+          "(stdout now emits a 3-line LMCODE_RETURN_BEGIN ... LMCODE_RETURN_END frame)";
+      std::cerr << msg << '\n' << usage;
+      return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", msg));
+    }
+  }
+  bool dry = false;
+  int dsl_arg = 1;
+  if (argc > 1 && std::string(argv[dsl_arg]) == "--dry-run") {
+    dry = true;
+    ++dsl_arg;
+  }
+  if (argc <= dsl_arg || std::string(argv[dsl_arg]) != "--lmcode") {
+    std::cerr << usage;
+    return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "invalid execution arguments"));
+  }
+  std::vector<std::string> files;
+  for (int i = dsl_arg + 1; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "--dry-run") {
+      if (dry) {
+        std::cerr << usage;
+        return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "invalid execution arguments"));
+      }
+      dry = true;
+    } else if (arg.empty() || arg.rfind("--", 0) == 0) {
+      std::cerr << usage;
+      return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "invalid execution arguments"));
+    } else {
+      files.push_back(arg);
+    }
+  }
+  if (files.empty()) {
+    std::cerr << usage;
+    return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "invalid execution arguments"));
   }
   try {
+    std::optional<dslvm::InvocationResults> holder;
+    try {
+      if (dry && !std::getenv("LMCODE_INVOCATION_FILE"))
+        holder.emplace(dslvm::InvocationResults::from_command(files, true));
+      else
+        holder.emplace(dslvm::InvocationResults::from_command(files));
+    } catch (const dslvm::Error &error) {
+      return dslvm::failure_frame("cli", error);
+    }
+    auto &results = *holder;
+    if (dry && !results.dry()) {
+      return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "--dry-run contradicts real-mode invocation metadata"));
+    }
     const std::string schema(reinterpret_cast<const char *>(lmblender::embedded_schema),
                              lmblender::embedded_schema_size);
-    const auto bytecode = dslvm::read_file(argv[2]);
-    const auto program = dslvm::Program::load(bytecode, schema, registry);
+    dslvm::ResultContract contract;
+    try {
+      contract = dslvm::ResultContract::from_schema(schema);
+    } catch (const dslvm::Error &error) {
+      results.fail(std::nullopt, "load", error);
+      return results.write_frame(std::cout);
+    }
+    std::vector<std::pair<size_t, dslvm::Program>> programs;
+    for (const auto &part : results.registrations()) {
+      try {
+        programs.emplace_back(part.index, dslvm::Program::load(dslvm::read_file(part.file), schema, registry));
+      } catch (const dslvm::Error &error) {
+        results.fail(part.index, "load", error);
+        return results.write_frame(std::cout);
+      } catch (const std::exception &error) {
+        results.fail(part.index, "load", dslvm::Error(error.what()));
+        return results.write_frame(std::cout);
+      } catch (...) {
+        results.fail(part.index, "load", dslvm::Error("APP_FAIL", "unknown exception during load"));
+        return results.write_frame(std::cout);
+      }
+    }
     Scene scene;
     dslvm::Context context;
     context.set("scene", &scene);
-    run_with_budget(program, context, registry);
-    dslvm::report_ok();
-    return 0;
-  } catch (const dslvm::Error &error) {
-    return dslvm::report_error("run", error);
+    for (auto &[index, program] : programs) {
+      try {
+        results.select(index, registry, contract);
+        if (!results.dry()) run_with_budget(program, context, registry);
+        results.complete(index);
+      } catch (const dslvm::Error &error) {
+        results.fail(index, error.code == "APP_FAIL" ? "app" : "run", error);
+        break;
+      } catch (const std::exception &error) {
+        results.fail(index, "app", dslvm::Error("APP_FAIL", error.what()));
+        break;
+      } catch (...) {
+        results.fail(index, "app", dslvm::Error("APP_FAIL", "unknown exception"));
+        break;
+      }
+    }
+    return results.write_frame(std::cout);
   } catch (const std::exception &error) {
-    return dslvm::report_app_failure(error.what());
+    return dslvm::failure_frame("app", dslvm::Error("APP_FAIL", error.what()));
+  } catch (...) {
+    return dslvm::failure_frame("app", dslvm::Error("APP_FAIL", "unknown exception"));
   }
 }

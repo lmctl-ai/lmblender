@@ -23,6 +23,20 @@ test -f "$source_tree/build_files/build_environment/CMakeLists.txt" || {
   echo "pinned Blender build_environment is missing; run scripts/fetch-cycles-source.sh" >&2; exit 2;
 }
 mkdir -p "$deps_install" "$libdir" "$ispc_root"
+# Blender's blender-v5.2-release lib-source branch returns HTTP 404 for
+# brotli-v1.0.9.tar.gz. Pre-seed it from upstream (falling back to the
+# blender-v5.1-release mirror) with Blender's exact pinned SHA-256 so
+# build_environment verifies the archive locally without failing configure.
+brotli_pkg="$env_build/packages/brotli-v1.0.9.tar.gz"
+brotli_sha=f9e8d81d0405ba66d181529af42a3354f838c939095ff99930da6aa9cdf6fe46
+if [[ ! -f "$brotli_pkg" ]]; then
+  mkdir -p "$env_build/packages"
+  curl --fail --location --retry 3     https://github.com/google/brotli/archive/refs/tags/v1.0.9.tar.gz     --output "$brotli_pkg.tmp" ||
+  curl --fail --location --retry 3     https://projects.blender.org/blender/lib-source/media/branch/blender-v5.1-release/brotli-v1.0.9.tar.gz     --output "$brotli_pkg.tmp"
+  verify_hash sha256 "$brotli_sha" "$brotli_pkg.tmp"
+  mv "$brotli_pkg.tmp" "$brotli_pkg"
+fi
+
 # Configure downloads every pinned package source. Blender's lib-source
 # mirror (hash-checked) is used by default because some upstream hosts, such
 # as gmplib.org, are unreachable from CI runners.
