@@ -8,4 +8,6 @@ scene.point_light(-3.0, -4.0, 5.0, 1.0, 0.85, 0.7, 500.0);
 scene.render_settings(8, 23, false);
 scene.render_png("build/rotation-normals-reference.png", 8, 320, 180);
 end _lmcode_
-savedsl(p, out);
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

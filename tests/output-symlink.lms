@@ -8,11 +8,6 @@ let cube = scene.cube(1.0);
 scene.camera_look_at(3.0, -4.0, 2.5, 0.0, 0.0, 0.0, 40.0);
 scene.render_png("build/linked-out/output-symlink.png", 1, 16, 16);
 end _lmcode_
-savedsl(p, out);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-run = system(argv, 3600000);
-println(trim(run.stdout));
-if (run.code == null) { println("lmblender child timed out"); exit(1); }
-if (run.code == 0) { println("expected the symlinked output directory to be refused"); exit(1); }
+run = run_lmcode(p);
+println(json_stringify(run));
+if (run.ok) { println("expected the symlinked output directory to be refused"); exit(1); }

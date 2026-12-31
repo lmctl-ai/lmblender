@@ -98,13 +98,9 @@ ball.set_material(scene.material(0.1, 0.3, 0.8, 0.0, 0.25, 0.0, 0.0, 0.0, 0.0, 0
 scene.studio_setup();
 scene.render_png("images/hello.png", 32, 640, 480);
 end _lmcode_
-savedsl(p, out);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-r = system(argv, 3600000);
-println(trim(r.stdout));
-if (r.code != 0) { println(trim(f"lmblender exit {r.code}: {r.stderr}")); exit(1); }
+r = run_lmcode(p);
+println(json_stringify(r));
+if (!r.ok) { exit(1); }
 println("wrote images/hello.png");
 ```
 

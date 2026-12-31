@@ -23,10 +23,6 @@ scene.point_light(-3.0, -4.0, 5.0, 1.0, 0.85, 0.7, 500.0);
 scene.render_settings(4, 17, false);
 scene.render_png("build/rigid-body-rotations.png", 8, 320, 180);
 end _lmcode_
-savedsl(p, out);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-run = system(argv, 3600000);
-println(trim(run.stdout));
-if (run.code != 0) { println(trim(f"lmblender exit {run.code}: {trim(run.stdout)} {trim(run.stderr)}")); exit(1); }
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

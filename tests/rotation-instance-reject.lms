@@ -5,4 +5,6 @@ let source = scene.cube(1.0);
 let copy = scene.instance_mesh(source, 2.0, 0.0, 0.0, 1.0, 1.0, 1.0);
 copy.rotate_z(20.0);
 end _lmcode_
-savedsl(p, out);
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

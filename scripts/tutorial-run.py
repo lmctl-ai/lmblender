@@ -65,7 +65,7 @@ def main() -> int:
         run = subprocess.run([lmscript, source.name], cwd=work, capture_output=True, text=True)
         seconds = time.monotonic() - start
         got = run.stdout.replace("\r\n", "\n")
-        expect_failure = want.startswith('{"ok": false')
+        expect_failure = want.startswith('{"ok":false') or want.startswith('{"ok": false')
         status_ok = (run.returncode != 0) if expect_failure else (run.returncode == 0)
         output_ok = got == want
         image_notes = []

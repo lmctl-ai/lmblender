@@ -38,13 +38,7 @@ scene.camera_look_at(0.0, -9.0, 3.5, 0.0, 0.0, 0.8, 40.0);
 scene.set_view_transform("AgX");
 scene.render_png("when-it-fails.png", 32, 640, 480);
 end _lmcode_
-file = "when-it-fails.dslb";
-savedsl(p, file);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, file);
-r = system(argv, 3600000);
-println(trim(r.stdout));
-delete_file(file);
-if (r.code != 0) { if (trim(r.stderr) != "") { println(trim(r.stderr)); } exit(1); }
+r = run_lmcode(p);
+println(json_stringify(r));
+if (!r.ok) { exit(1); }
 println("wrote when-it-fails.png");

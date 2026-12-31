@@ -70,11 +70,7 @@ scene.camera_look_at(0.0, -11.0, 6.2, 0.0, 0.0, 1.35, 31.0);
 scene.render_settings(8, 2, true);
 scene.render_png("images/dna-double-helix.png", 32, 900, 500);
 end _lmcode_
-savedsl(p, out);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-r = system(argv, 3600000);
-println(trim(r.stdout));
-if (r.code != 0) { println(trim(f"lmblender exit {r.code}: {r.stderr}")); exit(1); }
+r = run_lmcode(p);
+println(json_stringify(r));
+if (!r.ok) { exit(1); }
 println("wrote images/dna-double-helix.png");

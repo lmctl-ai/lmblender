@@ -12,4 +12,6 @@ scene.render_png("build/gltf-transform-kept.png", 4, 240, 120);
 kept.translate(30.0, 0.0, 0.0);
 scene.render_png("build/gltf-transform-moved.png", 4, 240, 120);
 end _lmcode_
-savedsl(p, out);
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

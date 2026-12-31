@@ -17,4 +17,6 @@ scene.render_png("build/exposure-dark.png", 8, 320, 200);
 scene.exposure(-4.5);
 scene.render_png("build/exposure-fixed.png", 8, 320, 200);
 end _lmcode_
-savedsl(p, out);
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

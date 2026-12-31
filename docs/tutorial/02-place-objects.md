@@ -22,15 +22,9 @@ ring.translate(2.8, 0.0, 0.25);
 scene.studio_setup();
 scene.render_png("place-objects.png", 16, 640, 480);
 end _lmcode_
-file = "place-objects.dslb";
-savedsl(p, file);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, file);
-r = system(argv, 3600000);
-println(trim(r.stdout));
-delete_file(file);
-if (r.code != 0) { println(trim(f"lmblender exit {r.code}: {r.stderr}")); exit(1); }
+r = run_lmcode(p);
+println(json_stringify(r));
+if (!r.ok) { exit(1); }
 println("wrote place-objects.png");
 ```
 
@@ -43,7 +37,7 @@ lmscript 02-place-objects.lms
 Expected output:
 
 ```text
-{"ok": true, "result": null}
+{"ok":true,"result":null}
 wrote place-objects.png
 ```
 

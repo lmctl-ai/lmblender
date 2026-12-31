@@ -15,10 +15,6 @@ scene.render_sequence("build/camera-sequence-sphere-4x3-####.png", 0, 0, 12, 240
 scene.render_sequence("build/camera-sequence-sphere-1x1-####.png", 0, 0, 12, 200, 200);
 scene.render_sequence("build/camera-sequence-sphere-9x16-####.png", 0, 0, 12, 180, 320);
 end _lmcode_
-savedsl(p, out);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-run = system(argv, 3600000);
-println(trim(run.stdout));
-if (run.code != 0) { println(f"lmblender exit {run.code}: {trim(run.stderr)}"); exit(1); }
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

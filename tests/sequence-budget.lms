@@ -6,11 +6,6 @@ let sphere = scene.uv_sphere(1.0, 16, 8, true);
 scene.set_threads(2);
 scene.render_sequence("build/should-not-render-{frame}.png", 0, 239, 8, 960, 540);
 end _lmcode_
-savedsl(p, out);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-run = system(argv, 3600000);
-println(trim(run.stdout));
-if (run.code == null) { println("lmblender child timed out"); exit(1); }
-if (run.code == 0) { println("expected this example to fail validation or time out"); exit(1); }
+run = run_lmcode(p);
+println(json_stringify(run));
+if (run.ok) { println("expected this example to fail validation or time out"); exit(1); }

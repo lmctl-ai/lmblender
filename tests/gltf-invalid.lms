@@ -5,11 +5,6 @@ out = ARGV.len() > 0 ? ARGV[0] : "build/gltf-invalid.dslb";
 p = _lmcode_ cli="lmblender" install="github:lmctl-ai/lmblender@latest";
 let broken = scene.import_gltf("tests/fixtures/gltf/malformed-json.glb");
 end _lmcode_
-savedsl(p, out);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-run = system(argv, 3600000);
-println(trim(run.stdout));
-if (run.code == null) { println("lmblender child timed out"); exit(1); }
-if (run.code == 0) { println("expected this example to fail validation or time out"); exit(1); }
+run = run_lmcode(p);
+println(json_stringify(run));
+if (run.ok) { println("expected this example to fail validation or time out"); exit(1); }

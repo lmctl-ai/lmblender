@@ -11,4 +11,6 @@ scene.world_color(1.0, 1.0, 1.0, 1.0);
 scene.camera_orthographic(0.0, -6.0, 0.0, 0.0, 0.0, 0.0, 1.6);
 scene.render_png("build/primitive-uv.png", 16, 160, 160);
 end _lmcode_
-savedsl(p, out);
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

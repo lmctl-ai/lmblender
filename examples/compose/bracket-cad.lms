@@ -14,4 +14,6 @@ base.union(left); left.visible(false);
 base.union(right); right.visible(false);
 scene.export_stl("build/bracket.stl");
 end _lmcode_
-savedsl(p, out);
+run = run_lmcode(p, {command: ["lmcad", "--lmcode", "$DSLFILE"]});
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

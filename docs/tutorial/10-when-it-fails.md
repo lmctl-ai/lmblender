@@ -52,15 +52,9 @@ scene.camera_look_at(0.0, -9.0, 3.5, 0.0, 0.0, 0.8, 40.0);
 scene.set_view_transform("AgX");
 scene.render_png("when-it-fails.png", 32, 640, 480);
 end _lmcode_
-file = "when-it-fails.dslb";
-savedsl(p, file);
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, file);
-r = system(argv, 3600000);
-println(trim(r.stdout));
-delete_file(file);
-if (r.code != 0) { if (trim(r.stderr) != "") { println(trim(r.stderr)); } exit(1); }
+r = run_lmcode(p);
+println(json_stringify(r));
+if (!r.ok) { exit(1); }
 println("wrote when-it-fails.png");
 ```
 
@@ -73,7 +67,7 @@ lmscript 10-when-it-fails.lms
 Expected output (the script exits with status 1 and writes no image):
 
 ```text
-{"ok": false, "phase": "run", "code": "RUN_HOST", "message": "dsl line 20:18: torus radii require major > minor > 0", "line": 20, "column": 18}
+{"ok":false,"phase":"run","code":"RUN_HOST","message":"dsl line 20:18: torus radii require major > minor > 0","line":20,"column":18}
 ```
 
 The host reports every failure as one JSON line on standard output:
@@ -90,7 +84,7 @@ wrote when-it-fails.png
 
 ![The fixed script renders the page 9 scene with AgX](images/when-it-fails.png)
 
-Every script on these pages prints `r.stdout` on failure because the JSON error is on standard output; standard error is usually empty.
+Every script on these pages prints `json_stringify(r)` because `run_lmcode` returns the structured result object; standard error carries diagnostics when present.
 
 ## Common failures
 

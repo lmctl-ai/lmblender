@@ -9,4 +9,6 @@ scene.world_color(0.6, 0.65, 0.7, 1.0);
 scene.camera_look_at(0.0, -8.0, 2.5, 0.0, 0.0, 0.5, 40.0);
 scene.render_png("build/checker-moire.png", 16, 320, 180);
 end _lmcode_
-savedsl(p, out);
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

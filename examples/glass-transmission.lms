@@ -17,12 +17,7 @@ scene.light_clamp(10.0,2.0);
 scene.render_settings(12,991,true);
 scene.render_png("images/glass-transmission.png",128,640,480);
 end _lmcode_
-savedsl(p, out);
-// The long system() timeout lets slow regression renders finish (default is 60 s).
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, out);
-run = system(argv, 3600000);
-println(trim(run.stdout));
-if (run.code != 0) { println(trim(f"lmblender exit {run.code}: {trim(run.stdout)} {trim(run.stderr)}")); exit(1); }
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }
 println("wrote images/glass-transmission.png");

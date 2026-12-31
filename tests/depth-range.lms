@@ -16,4 +16,6 @@ scene.render_passes("build/depth-auto", 4, 320, 240);
 scene.depth_range(4.0, 14.0);
 scene.render_passes("build/depth-ranged", 4, 320, 240);
 end _lmcode_
-savedsl(p, out);
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }

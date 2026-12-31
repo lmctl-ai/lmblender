@@ -12,22 +12,10 @@ scene.render_settings(3, 17, false);
 scene.render_png("images/install-and-run.png", 8, 320, 240);
 end _lmcode_
 
-file = "build/install-and-run.dslb";
-savedsl(p, file);
-// system() stops a program after 60 s by default; renders can take longer.
-argv = dsl_cli(p);
-push(argv, "--lmcode");
-push(argv, file);
-r = system(argv, 3600000);
-println(trim(r.stdout));
-delete_file(file);
-if (r.code != 0) {
-  println(f"lmblender exit {r.code}: {trim(r.stdout)} {trim(r.stderr)}");
+r = run_lmcode(p);
+println(json_stringify(r));
+if (!r.ok) {
+  println(f"lmblender returned an error: {json_stringify(r)}");
   exit(1);
 }
-response = json_parse(r.stdout);
-if (!response.ok) {
-  println(f"lmblender returned an error: {r.stdout}");
-  exit(1);
-}
-println(f"wrote images/install-and-run.png with {dsl_cli(p)[0]}");
+println("wrote images/install-and-run.png");
