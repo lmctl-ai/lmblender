@@ -1,12 +1,12 @@
-# lmblender guide for DSL authors
+# lmblender guide for lmcode authors
 
-`lmblender` executes lmscript DSL v5 bytecode and constructs a Cycles CPU scene directly in C++. It does not launch Blender or execute Python. For zero-setup use, declare `_dsl_ cli="lmblender" install="github:lmctl-ai/lmblender@latest";`, save the block with `savedsl`, then invoke `system(argv, 3600000)` and check its result as shown below. `@latest` resolves to the newest non-draft release and updates a cached executable when its version differs; use an exact tag such as `@v0.3.4` for reproducibility or a fixed offline cache. A matching executable already on `PATH` takes precedence. For local development, put the build binary first on `PATH`. The source schema is at `schema/lmblender.dsl.json`. `lmblender --lmcode-schema` prints the compact human summary, while `lmblender --lmcode-schema --json` prints the exact embedded schema bytes; `--schema` remains a legacy JSON alias. `lmblender --version` prints the host, Cycles, and OpenImageDenoise versions. `lmblender --lmcode-signatures` prints the host API; `lmscript --lmcode-signatures schema/lmblender.dsl.json` prints the schema API. `test.sh` checks byte identity and signature parity.
+`lmblender` executes lmscript lmcode v6 bytecode and constructs a Cycles CPU scene directly in C++. It does not launch Blender or execute Python. For zero-setup use, declare `_lmcode_ cli="lmblender" install="github:lmctl-ai/lmblender@latest";` and execute the block with `run_lmcode(p)` as shown below. `@latest` resolves to the newest non-draft release and updates a cached executable when its version differs; use an exact tag such as `@v0.3.4` for reproducibility or a fixed offline cache. A matching executable already on `PATH` takes precedence. For local development, put the build binary first on `PATH`. The source schema is at `schema/lmblender.dsl.json`. `lmblender --lmcode-schema` prints the compact human summary, while `lmblender --lmcode-schema --json` prints the exact embedded schema bytes; `--schema` remains a legacy JSON alias. `lmblender --version` prints the host, Cycles, and OpenImageDenoise versions. `lmblender --lmcode-signatures` prints the host API; `lmscript --lmcode-signatures schema/lmblender.dsl.json` prints the schema API. `test.sh` checks byte identity and signature parity.
 
-Use the `_dsl_ cli= install=` form above to bind to lmblender. The R44 `import "github:OWNER/REPO@TAG PROGRAM"` form applies to hosts that provide an `lmapi` `--cli-schema`. lmblender exposes an lmscript DSL schema through `--lmcode-schema`, not an `lmapi` CLI schema, so that import form does not apply.
+Use the `_lmcode_ cli= install=` form above to bind to lmblender. The R44 `import "github:OWNER/REPO@TAG PROGRAM"` form applies to hosts that provide an `lmapi` `--cli-schema`. lmblender exposes an lmscript schema through `--lmcode-schema`, not an `lmapi` CLI schema, so that import form does not apply.
 
 ## A complete program
 
-Copy this skeleton; everything between the `_dsl_` line and `end _dsl_` is lmblender DSL, everything outside it is plain lmscript that compiles and runs it:
+Copy this skeleton; everything between the `_lmcode_` line and `end _lmcode_` is lmblender bytecode, and everything outside it is plain lmscript that compiles and runs it via `run_lmcode(p)`:
 
 ```text
 mkdir("out", true);
@@ -18,19 +18,16 @@ scene.area_light(-4.0, -5.0, 6.0, 0.0, 0.0, 0.0, 1.0, 0.9, 0.8, 500.0, 4.0);
 scene.camera_look_at(0.0, -6.0, 2.5, 0.0, 0.0, 0.0, 45.0);
 scene.render_png("out/ball.png", 64, 640, 480);
 end _lmcode_
-savedsl(p, "out/scene.dslb");
-let exe = dsl_cli(p).get(0, "lmblender");
-let run = system([exe, "--lmcode", "out/scene.dslb"], 3600000);
-println(run.stdout);
-println(run.stderr);  // exposure warnings, e.g. "... clipped to white ... call scene.exposure(-2.5)"
-if (run.code != 0) { println(f"lmblender failed ({run.code}): {run.stdout} {run.stderr}"); exit(1); }
+run = run_lmcode(p);
+println(json_stringify(run));
+if (!run.ok) { exit(1); }
 ```
 
 Run it with `lmscript scene.lms`. Rules that are easy to get wrong:
 
-- The block opens with an assignment statement `p = _dsl_ cli=... install=...;` that **ends with `;` on the same line**; the DSL body follows on the next lines and the block closes with a line that is exactly `end _dsl_` (no `;`). `p` holds the compiled block.
-- `savedsl(p, path)` writes the bytecode; `dsl_cli(p)` returns the resolved program as a one-element list, e.g. `["/usr/local/bin/lmblender"]`.
-- **Always pass a timeout and check the result.** `system([...], ms)` returns `{code, stdout, stderr}`; without the second argument lmscript kills the renderer after **60 seconds** and nothing is printed, so a longer render silently produces no image. The shell-style shorthand has the same 60 s limit and discards errors; use the argument-list form above. On failure lmblender prints one JSON line (`{"ok": false, "code": ..., "message": ..., "line": ...}`) to stdout and exits 3.
+- The block opens with an assignment statement `p = _lmcode_ cli=... install=...;` that **ends with `;` on the same line**; the host body follows on the next lines and the block closes with a line that is exactly `end _lmcode_` (no `;`). `p` holds the compiled block.
+- `run_lmcode(p)` runs `lmblender --lmcode <temp-file>`, parses the 3-line `LMCODE_RETURN_BEGIN` / JSON / `LMCODE_RETURN_END` stdout frame, forwards exposure warnings from stderr, and returns the parsed map (`{ok: true, result: ...}` on success or `{ok: false, phase, code, message, line, ...}` on error). Direct CLI callers see exit codes 2 (CLI/usage), 3 (load/run/budget error), or 4 (application/stdout error).
+- **Timeouts:** `run_lmcode` has no arbitrary 60-second kill limit (unlike `system()`). Whole-program runtime is governed by `LMBLENDER_RUN_TIMEOUT_SECONDS` (default 7200 s) and per-render limits by `scene.render_timeout(seconds)`. Always check `if (!run.ok) { exit(1); }`.
 - Relative output and input paths resolve against the directory you run `lmscript` in, and output directories must exist (`mkdir("out", true)` before the block).
 - Inside the block: `let x = ...;`, `x = ...;`, `if`/`while`, `+ - * /`, comparisons and `sin`/`cos` work; there are **no list/array literals** (`[...]`), so repeat calls or loop over an integer index instead; there is **no implicit int→float conversion** (`float(i) * 0.5`, not `i * 0.5`). `scene` is the only context object; meshes and materials are values returned by its methods.
 

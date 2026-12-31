@@ -65,4 +65,16 @@ assert r.returncode == 0 and r.stdout == schema.read_text(encoding='utf-8'), r
 r = hostrun(['--lmcode', *files])
 assert r.returncode == 0 and parse_frame_text(r.stdout)['parts'] == 2, r
 
-print('PASS framing, builder order, stop-on-error, load-before-write, dry metadata and passive introspection')
+# v0.3.142 retired flags must exit 2 without opening files and point callers to the new form.
+old_prefix = '--' + 'dsl'
+missing_old = str(work / 'must-not-open.dslb')
+for flag, rest in [(old_prefix, [missing_old]), (old_prefix + '-schema', ['--json']), (old_prefix + '-signatures', [])]:
+    r = hostrun([flag, *rest])
+    assert r.returncode == 2, (flag, r)
+    assert missing_old not in r.stdout + r.stderr, (flag, r)
+    f = parse_frame_text(r.stdout)
+    assert f.get('ok') is False and f.get('phase') == 'cli' and f.get('code') == 'CLI_USAGE', (flag, f)
+    for token in ('v0.3.142', '--lmcode', 'run_lmcode(p)', 'LMCODE_RETURN_BEGIN'):
+        assert token in f.get('message', '') and token in r.stderr, (flag, token, f, r.stderr)
+
+print('PASS framing, builder order, stop-on-error, load-before-write, dry metadata, passive introspection and v0.3.142 migration notice')

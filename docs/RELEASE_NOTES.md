@@ -1,5 +1,11 @@
 ## Unreleased
 
+**Breaking change since v0.3.142 (`--lmcode`, `run_lmcode`, and framed stdout):**
+- Retired host flags from v0.3.142 are refused with exit code 2 and a migration notice before opening any file. Use `--lmcode FILE [FILE ...]`, `--lmcode-schema [--json]`, and `--lmcode-signatures`.
+- `lmblender --lmcode` now emits a 3-line terminal return frame on stdout (`LMCODE_RETURN_BEGIN`, compact JSON line, `LMCODE_RETURN_END`) instead of a bare single-line JSON object; scripts that previously called `savedsl` + `dsl_cli` + `system(...)` + `json_parse(r.stdout)` should migrate to `_lmcode_` + `run_lmcode(p)` in `lmscript` >= 0.2.460. Error exit codes are 2 (CLI/usage), 3 (load/run/budget failure), or 4 (application/stdout failure).
+- `--dry-run` and multi-part `LMCODE_INVOCATION_FILE` invocations from `lmcode_build` / `run_lmcode` are supported via `dslvm::InvocationResults`.
+- `run_lmcode` has no arbitrary 60-second shell timeout; whole-program wall-clock limits are enforced by `LMBLENDER_RUN_TIMEOUT_SECONDS` (default 7200 s).
+
 `import_gltf` now returns a single Mesh holding every node and primitive, with glTF materials as
 per-triangle slots. Before, each node became a separate object and only the first was returned, so
 `translate`/`scale` on a multi-node asset left the other nodes behind (overlapping panels rendered
@@ -8,7 +14,8 @@ black). `tests/gltf_transform_quality.py`: 12% of the frame left behind -> 0%.
 New `Scene.exposure(stops)` sets film exposure (-10..10, default 0). After each PNG, lmblender now warns on
 stderr when most of the frame is clipped to white or it is nearly black, and suggests an absolute
 `scene.exposure(...)` value (median luminance to middle grey) plus the equivalent light-power factor.
-The JSON on stdout is unchanged. An over-lit label scene (4000-power area light) went from 90% clipped
+Stdout now carries the JSON result inside the 3-line `LMCODE_RETURN_BEGIN` / JSON / `LMCODE_RETURN_END`
+frame. An over-lit label scene (4000-power area light) went from 90% clipped
 to 0% with the suggested `exposure(-4.5)` in `tests/exposure_quality.py`.
 
 New `Scene.depth_range(near, far)` maps a chosen scene-unit distance range to the white..dark depth PNG of
